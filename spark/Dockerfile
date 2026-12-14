@@ -1,0 +1,3 @@
+FROM spark@sha256:8ca5526e00dbbe4b360245ced4ac2da6f60d195e05d9e088b9eb1426259d93a6
+
+COPY wordcount.py /app/wordcount.py

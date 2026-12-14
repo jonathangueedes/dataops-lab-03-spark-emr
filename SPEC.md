@@ -1,6 +1,6 @@
 # SPEC — Lab 03: Spark / EMR local
 
-Status: **specification only**. No implementation yet.
+Status: **implemented** (see `README.md`).
 
 ## Goal
 

@@ -1,72 +1,67 @@
 # DataOps Lab 03 — Spark / EMR local
 
-[![Status](https://img.shields.io/badge/status-shell-lightgrey)](#)
+[![Status](https://img.shields.io/badge/status-implemented-brightgreen)](#)
 [![Part of dataops](https://img.shields.io/badge/part%20of-dataops-blue)](https://github.com/jonathangueedes/dataops)
 
-> **Status:** shell. This repository contains the structure and architecture only.
-> Part of the [dataops](https://github.com/jonathangueedes/dataops) platform.
+> **Status:** implemented. Part of the [dataops](https://github.com/jonathangueedes/dataops) platform.
 
 ## Goal
 
-Run real Spark jobs on Kubernetes and compare them with the AWS Emulator's EMR API behavior.
+Run real Spark on Kubernetes and separately validate the AWS Emulator's EMR API lifecycle.
 
 ## Architecture
 
 ```mermaid
 flowchart TB
   subgraph Real["Real compute"]
-    AIR["Airflow"] --> SO["Spark Operator"]
-    SO --> JOB["PySpark job"]
-    JOB --> MINIO[("MinIO S3A")]
-    JOB --> ICE["Iceberg tables"]
+    OP[Spark Operator] --> JOB[PySpark job]
+    JOB -->|S3A| SW[("SeaweedFS in minikube")]
   end
   subgraph API["API fidelity"]
-    AIR --> EMR["AWS Emulator EMR API"]
-    EMR --> LIFE["RunJobFlow / AddJobFlowSteps / DescribeCluster"]
+    TEST[pytest] --> EMR["AWS Emulator EMR API"]
+    EMR --> LIFE["RunJobFlow / AddJobFlowSteps / DescribeCluster / Terminate"]
   end
-  ICE --> TRINO["Trino"]
-  MINIO --> TRINO
-  TRINO --> DBT["dbt"]
+  SW -. "port-forward 8334" .-> VERIFY["Host verification"]
 ```
 
-## Scope
+## Quickstart
 
-- Spark Operator on minikube.
-- A PySpark job that reads and writes Iceberg/Parquet in MinIO.
-- Spark S3A configuration for MinIO.
-- EMR API lifecycle tests against the AWS Emulator.
-- A clear separation between real compute and API emulation.
-
-## Repository layout
-
-```text
-.
-├── spark/         # PySpark jobs and tests
-├── manifests/     # Spark Operator, service account, and RBAC
-├── emr-api/       # EMR API lifecycle scripts and tests
-├── tests/         # smoke tests
-├── docs/          # design notes and limitations
-├── Makefile
-├── .env.example
-└── README.md
+```bash
+minikube start --driver=docker
+make up     # Spark Operator, SeaweedFS, Spark job, AWS Emulator, port-forward
+make test   # verify Spark Parquet output and EMR API lifecycle
+make down
 ```
 
-## Acceptance criteria
+## What runs
 
-- The PySpark job completes on Kubernetes and writes output to MinIO.
-- The output is queryable through Trino.
-- EMR API calls return the expected lifecycle states in the emulator.
-- The lab documents which path is "real compute" and which is "API fidelity".
+- Spark `3.5.7` on minikube via Spark Operator chart `2.6.1`.
+- A PySpark job that writes word counts as Parquet to `s3a://curated/wordcount/`.
+- AWS Emulator `1.0.1233` in Docker for EMR API tests.
+- SeaweedFS as the S3-compatible data plane inside minikube.
 
-## Out of scope
+## Tests
 
-- Real EMR on EC2 or EMR on EKS.
-- Scala/JAR Spark jobs in the emulator.
-- Streaming and MLlib.
-- Performance tuning at scale.
+| Test | Expected result |
+|---|---|
+| SparkApplication | Reaches `COMPLETED` |
+| Output Parquet | 3 aggregated rows: hello=2, world=2, dataops=1 |
+| EMR `RunJobFlow` | Cluster ID returned |
+| EMR `AddJobFlowSteps` | Step ID returned |
+| EMR `DescribeCluster` | Reaches a terminal/WAITING state |
+| EMR `TerminateJobFlows` | Cluster terminated |
+
+## Limitations
+
+- The emulator's Spark engine is not distributed Spark; only Python steps are supported there.
+- Real compute is the Spark Operator path; EMR API tests validate control-plane behavior only.
+- Host firewalld blocks pod-to-host connections, so verification uses a port-forward.
+- Querying Spark output through Trino is deferred to a future lab (requires Nessie/Trino in-cluster).
+- No real AWS credentials or customer data.
 
 ## Links
 
 - [Umbrella repository](https://github.com/jonathangueedes/dataops)
-- [Lab charter](https://github.com/jonathangueedes/dataops/blob/main/labs/03-spark-emr/README.md)
-- [Architecture decision: control plane vs data plane](https://github.com/jonathangueedes/dataops/blob/main/docs/decisions/0003-control-data-plane.md)
+- [Implementation specification](SPEC.md)
+- [EMR limitations](docs/emr-limitations.md)
+- [Versions](docs/versions.md)
