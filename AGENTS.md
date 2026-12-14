@@ -9,6 +9,8 @@ Before changing anything, read the umbrella context:
 3. <https://github.com/jonathangueedes/dataops/blob/main/docs/aws-emulator.md>
 4. <https://github.com/jonathangueedes/dataops/blob/main/docs/architecture.md>
 
+5. `SPEC.md` (implementation specification for this lab)
+
 ## Local scope
 
 Run real Spark jobs on Kubernetes and compare them with the AWS Emulator's EMR API behavior.
