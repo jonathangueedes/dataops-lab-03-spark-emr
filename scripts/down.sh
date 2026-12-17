@@ -12,5 +12,6 @@ fi
 kubectl delete -f manifests/spark-application.yaml --ignore-not-found=true >/dev/null 2>&1 || true
 kubectl delete namespace dataops --ignore-not-found=true >/dev/null 2>&1 || true
 helm uninstall spark-operator --namespace spark-operator >/dev/null 2>&1 || true
+kubectl delete namespace spark-operator --ignore-not-found --wait=false >/dev/null 2>&1 || true
 docker stop dataops-emulator >/dev/null 2>&1 || true
 rm -rf .runtime
